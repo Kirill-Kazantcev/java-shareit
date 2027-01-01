@@ -98,12 +98,8 @@ public class ItemServiceImpl implements ItemService {
                 userId, itemId, BookingStatus.APPROVED, now)) {
             throw new BadRequestException("Отзыв можно оставить только после окончания аренды вещи");
         }
-        Comment comment = new Comment();
-        comment.setText(dto.getText());
-        comment.setItem(item);
-        comment.setAuthor(author);
-        comment.setCreated(now);
-        return ItemMapper.toCommentDto(commentRepository.save(comment));
+        Comment comment = CommentMapper.toComment(dto, item, author, now);
+        return CommentMapper.toCommentDto(commentRepository.save(comment));
     }
 
     private Item getItem(Long itemId) {
@@ -115,7 +111,7 @@ public class ItemServiceImpl implements ItemService {
         List<Long> ids = items.stream().map(Item::getId).toList();
         Map<Long, List<CommentDto>> comments = commentRepository.findByItem_IdIn(ids).stream()
                 .collect(Collectors.groupingBy(c -> c.getItem().getId(),
-                        Collectors.mapping(ItemMapper::toCommentDto, Collectors.toList())));
+                        Collectors.mapping(CommentMapper::toCommentDto, Collectors.toList())));
         Map<Long, List<Booking>> bookings = withBookings
                 ? bookingRepository.findByItem_IdInAndStatus(ids, BookingStatus.APPROVED).stream()
                 .collect(Collectors.groupingBy(b -> b.getItem().getId()))

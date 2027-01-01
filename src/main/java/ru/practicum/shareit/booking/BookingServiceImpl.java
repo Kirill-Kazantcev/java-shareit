@@ -42,12 +42,7 @@ public class BookingServiceImpl implements BookingService {
         if (!dto.getEnd().isAfter(dto.getStart())) {
             throw new BadRequestException("Конец бронирования должен быть позже начала");
         }
-        Booking booking = new Booking();
-        booking.setStart(dto.getStart());
-        booking.setEnd(dto.getEnd());
-        booking.setItem(item);
-        booking.setBooker(booker);
-        booking.setStatus(BookingStatus.WAITING);
+        Booking booking = BookingMapper.toBooking(dto, item, booker);
         return BookingMapper.toBookingDto(bookingRepository.save(booking));
     }
 
