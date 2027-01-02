@@ -3,38 +3,48 @@
 Сервис шеринга вещей: пользователи рассказывают, какими вещами готовы поделиться, находят нужные вещи и берут их в аренду.
 
 
+Проект состоит из двух приложений (многомодульный Maven-проект):
+
+- `gateway` (порт 8080) принимает запросы пользователей, проверяет входные данные и передаёт запросы серверу по REST;
+- `server` (порт 9090) содержит бизнес-логику и работает с PostgreSQL.
+
 ## Технологии
 
-- Java 21
-- Spring Boot 3.3.2 (Web, Data JPA, Validation, Actuator)
-- PostgreSQL (в тестах H2)
-- Maven
-- Lombok
+- Java 21, Spring Boot 3.3.2, Maven
+- Spring Data JPA, PostgreSQL (в тестах H2)
+- Lombok, JUnit 5, Mockito, MockMvc
 
-## Запуск
+## Сборка и запуск
 
-Нужна база PostgreSQL `shareit` на `localhost:5432` (логин и пароль `shareit`). Параметры заданы в `src/main/resources/application.properties`, таблицы создаются при старте из `schema.sql`.
+```bash
+mvn clean verify
+```
+
+Всё вместе в Docker (после сборки):
+
+```bash
+docker compose up --build
+```
+
+Локально нужна база PostgreSQL на `localhost:5432`:
 
 ```sql
 CREATE USER shareit WITH PASSWORD 'shareit';
 CREATE DATABASE shareit OWNER shareit;
 ```
 
+Сервер и gateway запускаются в разных терминалах:
+
 ```bash
-mvn spring-boot:run
+java -jar server/target/shareit-server-0.0.1-SNAPSHOT.jar
+java -jar gateway/target/shareit-gateway-0.0.1-SNAPSHOT.jar
 ```
 
-## Структура проекта
+Проверки стиля и покрытия:
 
-Код организован по фичам: всё, что относится к сущности, лежит в одном пакете.
-
-```
-ru.practicum.shareit
-├── booking     — бронирования: контроллер, сервис, репозиторий, DTO, маппер
-├── exception   — исключения и глобальный обработчик ошибок
-├── item        — вещи и отзывы: контроллер, сервис, репозитории, DTO, маппер
-├── request     — запросы вещей (модель; контроллер и DTO в следующем спринте)
-└── user        — пользователи: контроллер, сервис, репозиторий, DTO, маппер
+```bash
+mvn clean verify -P check
+mvn clean verify -P coverage
 ```
 
 ## REST API
@@ -73,6 +83,17 @@ ru.practicum.shareit
 | GET   | `/bookings/owner?state={state}`          | Бронирования вещей пользователя         |
 
 `state`: `ALL` (по умолчанию), `CURRENT`, `PAST`, `FUTURE`, `WAITING`, `REJECTED`. Списки отсортированы от новых к старым.
+
+### Запросы вещей
+
+| Метод | Путь                    | Описание                              |
+|-------|-------------------------|---------------------------------------|
+| POST  | `/requests`             | Создать запрос                        |
+| GET   | `/requests`             | Свои запросы с ответами, новые сверху |
+| GET   | `/requests/all`         | Запросы других пользователей          |
+| GET   | `/requests/{requestId}` | Один запрос с ответами                |
+
+Чтобы ответить на запрос, передайте `requestId` в теле `POST /items`.
 
 ## Коды ошибок
 
